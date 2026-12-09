@@ -17,6 +17,7 @@
    ```
 
 4. 将 `.env` 中的 `PWIKIT_SECRET_FILE` 指向 pwikit 数据目录下的 `secrets/mount-scpper.key`，然后运行 `scpper serve`。
+5. 如需单独的侧栏，在站点中创建 `nav:scpper` 页面。可以复制 `nav:side` 的源代码，再更改其中的条目。未创建时使用站点的默认侧栏。
 
 pwikit 的超级管理员访问 `/scpper/` 时将自动成为管理员。挂载的完整说明见 pwikit 文档的「挂载外部程序」。
 
