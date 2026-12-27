@@ -1,6 +1,6 @@
 "use client";
 
-import { coinReasonLabel, formatNumber } from "@/lib/format";
+import { coinReasonLabel, formatNumber, userLabel } from "@/lib/format";
 import type { CoinLedgerRow, SessionUser, Standing } from "@/lib/types";
 import cloud from "@/assets/scp-cloud.webp";
 
@@ -14,7 +14,7 @@ export function AccountHead({ user, standing, balance }: { user: SessionUser; st
   return (
     <div className="acct">
       <img className="acct-mark" src={cloud.src} alt="" />
-      <div className="acct-name">{user.name}</div>
+      <div className="acct-name">{userLabel(user)}</div>
       <div className="acct-balance">
         {formatNumber(balance ?? user.coins)}
         <small>云币</small>

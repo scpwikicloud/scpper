@@ -39,7 +39,8 @@ func (s *Server) handleAdminLedger(w http.ResponseWriter, r *http.Request) error
 		where += " AND l.user_id = " + b.add(id)
 	}
 	if q := httpx.QueryString(r, "q", ""); q != "" {
-		where += " AND u.name ILIKE " + b.add(likeContains(q)) + ` ESCAPE '\'`
+		like := b.add(likeContains(q))
+		where += " AND (u.name ILIKE " + like + ` ESCAPE '\' OR u.display_name ILIKE ` + like + ` ESCAPE '\')`
 	}
 	if reason := httpx.QueryString(r, "reason", ""); reason != "" {
 		where += " AND l.reason = " + b.add(reason)
@@ -55,7 +56,8 @@ func (s *Server) handleAdminLedger(w http.ResponseWriter, r *http.Request) error
 	}
 	limit, offset := b.add(pg.Size), b.add(pg.Offset)
 	rows, err := s.db.Query(ctx, `
-		SELECT l.id, l.user_id, u.name, l.delta, l.balance_after, l.reason, l.memo, o.name, l.created_at`+from+`
+		SELECT l.id, l.user_id, coalesce(nullif(u.display_name, ''), u.name), l.delta, l.balance_after, l.reason, l.memo,
+		       coalesce(nullif(o.display_name, ''), o.name), l.created_at`+from+`
 		ORDER BY l.created_at DESC, l.id DESC
 		LIMIT `+limit+` OFFSET `+offset, b.all()...)
 	if err != nil {
@@ -160,7 +162,7 @@ func (s *Server) handleAdminTaskCompletions(w http.ResponseWriter, r *http.Reque
 		return err
 	}
 	rows, err = s.db.Query(ctx, `
-		SELECT p.user_id, u.name, p.progress, p.target, p.completed_at, p.claimed_at
+		SELECT p.user_id, coalesce(nullif(u.display_name, ''), u.name), p.progress, p.target, p.completed_at, p.claimed_at
 		FROM task_progress p JOIN users u ON u.id = p.user_id
 		WHERE p.task_code = $1 AND p.period = $2 AND p.completed_at IS NOT NULL
 		ORDER BY p.completed_at, p.user_id
@@ -251,7 +253,7 @@ func (s *Server) handleAdminStockHolders(w http.ResponseWriter, r *http.Request)
 		return err
 	}
 	rows, err := s.db.Query(ctx, `
-		SELECT p.user_id, u.name, p.qty, p.locked_qty, p.avg_cost, p.margin, p.realized_pnl,
+		SELECT p.user_id, coalesce(nullif(u.display_name, ''), u.name), p.qty, p.locked_qty, p.avg_cost, p.margin, p.realized_pnl,
 		       ROUND(p.qty * $2::numeric)::bigint
 		FROM stock_positions p JOIN users u ON u.id = p.user_id
 		WHERE p.symbol = $1 AND (p.qty <> 0 OR p.locked_qty <> 0)

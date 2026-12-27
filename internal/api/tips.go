@@ -91,7 +91,7 @@ func (s *Server) handleTip(w http.ResponseWriter, r *http.Request) error {
 		balance = bal
 		share := req.Amount / int64(len(recipients))
 		rest := req.Amount - share*int64(len(recipients))
-		thanks := "收到打赏：" + page.title + "（来自 " + u.Name + "）"
+		thanks := "收到打赏：" + page.title + "（来自 " + u.Label() + "）"
 		for i, id := range recipients {
 			amount := share
 			if i == 0 {
@@ -112,7 +112,7 @@ func (s *Server) handleTip(w http.ResponseWriter, r *http.Request) error {
 	}
 	for author, amount := range shares {
 		s.notify([]int64{author}, "收到打赏",
-			fmt.Sprintf("%s 打赏了您的作品《%s》，您获得 %d 云币。", u.Name, page.title, amount), "/"+page.name)
+			fmt.Sprintf("%s 打赏了您的作品《%s》，您获得 %d 云币。", u.Label(), page.title, amount), "/"+page.name)
 	}
 	httpx.OK(w, map[string]any{"balance": balance})
 	return nil

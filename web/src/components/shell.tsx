@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createElement, type ReactNode } from "react";
 import { loginHref, useSession } from "./session";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, userLabel } from "@/lib/format";
 
 const SIDE_PAGE = "nav:scpper";
 
@@ -35,7 +35,7 @@ function Who() {
   }
   return (
     <>
-      <span className="name">{user.name}</span>
+      <span className="name">{userLabel(user)}</span>
       <span>
         <b>{formatNumber(user.coins)}</b> 云币
       </span>

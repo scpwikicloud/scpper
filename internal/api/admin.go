@@ -43,7 +43,8 @@ func (s *Server) handleAdminUsers(w http.ResponseWriter, r *http.Request) error 
 	b := &argBuilder{}
 	where := "1=1"
 	if q := httpx.QueryString(r, "q", ""); q != "" {
-		where += " AND name ILIKE " + b.add(likeContains(q)) + ` ESCAPE '\'`
+		like := b.add(likeContains(q))
+		where += " AND (name ILIKE " + like + ` ESCAPE '\' OR display_name ILIKE ` + like + ` ESCAPE '\')`
 	}
 	var total int
 	if err := s.db.QueryRow(ctx, `SELECT COUNT(*) FROM users WHERE `+where, b.all()...).Scan(&total); err != nil {
@@ -51,7 +52,7 @@ func (s *Server) handleAdminUsers(w http.ResponseWriter, r *http.Request) error 
 	}
 	limit, offset := b.add(pg.Size), b.add(pg.Offset)
 	rows, err := s.db.Query(ctx, `
-		SELECT id, pwikit_id, name, role, coins, created_at, last_active_at, banned_at
+		SELECT id, pwikit_id, name, display_name, role, coins, created_at, last_active_at, banned_at
 		FROM users WHERE `+where+`
 		ORDER BY created_at DESC
 		LIMIT `+limit+` OFFSET `+offset, b.all()...)
@@ -64,6 +65,7 @@ func (s *Server) handleAdminUsers(w http.ResponseWriter, r *http.Request) error 
 		ID           int64      `json:"id"`
 		PwikitID     int64      `json:"pwikitId"`
 		Name         string     `json:"name"`
+		DisplayName  string     `json:"displayName"`
 		Role         string     `json:"role"`
 		Coins        int64      `json:"coins"`
 		CreatedAt    time.Time  `json:"createdAt"`
@@ -73,7 +75,7 @@ func (s *Server) handleAdminUsers(w http.ResponseWriter, r *http.Request) error 
 	items := []adminUser{}
 	for rows.Next() {
 		var u adminUser
-		if err := rows.Scan(&u.ID, &u.PwikitID, &u.Name, &u.Role, &u.Coins, &u.CreatedAt, &u.LastActiveAt, &u.BannedAt); err != nil {
+		if err := rows.Scan(&u.ID, &u.PwikitID, &u.Name, &u.DisplayName, &u.Role, &u.Coins, &u.CreatedAt, &u.LastActiveAt, &u.BannedAt); err != nil {
 			return err
 		}
 		items = append(items, u)

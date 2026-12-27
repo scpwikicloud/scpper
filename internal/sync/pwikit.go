@@ -79,21 +79,22 @@ func (e *Engine) SyncPwikit(ctx context.Context, src *Source) (PwikitReport, err
 // made here rather than on a reader's first visit.
 func (e *Engine) syncUsers(ctx context.Context, src *Source) (int, error) {
 	rows, err := src.pool.Query(ctx, `
-		SELECT id, username::text, coalesce(avatar, '') FROM web_user WHERE type = 'normal'`)
+		SELECT id, username::text, coalesce(display_name, ''), coalesce(avatar, '') FROM web_user WHERE type = 'normal'`)
 	if err != nil {
 		return 0, err
 	}
 	var ids []int64
-	var names, avatars []string
+	var names, labels, avatars []string
 	for rows.Next() {
 		var id int64
-		var name, avatar string
-		if err := rows.Scan(&id, &name, &avatar); err != nil {
+		var name, label, avatar string
+		if err := rows.Scan(&id, &name, &label, &avatar); err != nil {
 			rows.Close()
 			return 0, err
 		}
 		ids = append(ids, id)
 		names = append(names, name)
+		labels = append(labels, label)
 		avatars = append(avatars, avatarURL(avatar))
 	}
 	rows.Close()
@@ -101,10 +102,12 @@ func (e *Engine) syncUsers(ctx context.Context, src *Source) (int, error) {
 		return 0, err
 	}
 	tag, err := e.db.Exec(ctx, `
-		INSERT INTO users (pwikit_id, name, avatar_url)
-		SELECT * FROM unnest($1::bigint[], $2::text[], $3::text[])
-		ON CONFLICT (pwikit_id) DO UPDATE SET name = EXCLUDED.name, avatar_url = EXCLUDED.avatar_url
-		WHERE (users.name, users.avatar_url) IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.avatar_url)`, ids, names, avatars)
+		INSERT INTO users (pwikit_id, name, display_name, avatar_url)
+		SELECT * FROM unnest($1::bigint[], $2::text[], $3::text[], $4::text[])
+		ON CONFLICT (pwikit_id) DO UPDATE SET
+			name = EXCLUDED.name, display_name = EXCLUDED.display_name, avatar_url = EXCLUDED.avatar_url
+		WHERE (users.name, users.display_name, users.avatar_url)
+			IS DISTINCT FROM (EXCLUDED.name, EXCLUDED.display_name, EXCLUDED.avatar_url)`, ids, names, labels, avatars)
 	if err != nil {
 		return 0, err
 	}

@@ -5,7 +5,7 @@ import { Avatar, ErrorState, ListSkeleton, Pager } from "@/components/ui";
 import { RankRow } from "@/components/rank-row";
 import { useSession } from "@/components/session";
 import { api } from "@/lib/api";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, userLabel } from "@/lib/format";
 import { useLoad } from "@/lib/load";
 import type { WealthRankRow } from "@/lib/types";
 
@@ -21,9 +21,9 @@ function Podium({ rows }: { rows: WealthRankRow[] }) {
     <div className="podium">
       {order.map(([row, cls, size]) => (
         <div key={row.pwikitId} className={cls}>
-          <Avatar name={row.name} url={row.avatarUrl} size={size} />
+          <Avatar name={userLabel(row)} url={row.avatarUrl} size={size} />
           <p>
-            <a href={`/-/users/${encodeURIComponent(row.name)}`}>{row.name}</a>
+            <a href={`/-/users/${encodeURIComponent(row.name)}`}>{userLabel(row)}</a>
           </p>
           <em className="sc-num">{formatNumber(row.coins)}</em>
           <div className="step">{row.rank}</div>
@@ -66,7 +66,7 @@ export default function RankPage() {
       <Pager page={page} pages={pages} onPage={setPage} />
       {user && standing?.rank != null && (
         <div className="mine-bar">
-          <RankRow row={{ rank: standing.rank, pwikitId: user.pwikitId, name: user.name, avatarUrl: user.avatarUrl, coins: standing.coins }} me />
+          <RankRow row={{ rank: standing.rank, pwikitId: user.pwikitId, name: user.name, displayName: user.displayName, avatarUrl: user.avatarUrl, coins: standing.coins }} me />
         </div>
       )}
     </div>

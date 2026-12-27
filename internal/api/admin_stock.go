@@ -231,7 +231,7 @@ func (s *Server) handleAdminStock(w http.ResponseWriter, r *http.Request) error 
 	st.Shares.Drift = st.Shares.Total - st.Shares.Float
 
 	rows, err := s.db.Query(ctx, `
-		SELECT p.user_id, u.name, p.qty, p.avg_cost, p.realized_pnl,
+		SELECT p.user_id, coalesce(nullif(u.display_name, ''), u.name), p.qty, p.avg_cost, p.realized_pnl,
 		       ROUND(p.qty * ($1::numeric - p.avg_cost))::bigint AS floating
 		FROM stock_positions p
 		JOIN users u ON u.id = p.user_id

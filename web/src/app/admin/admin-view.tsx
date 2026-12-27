@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { EmptyState, ErrorState, ListSkeleton, Pager, Panel, Section, StatTile } from "@/components/ui";
 import { api } from "@/lib/api";
-import { coinReasonLabel, formatDate, formatDateTime, formatNumber, REASON_LABEL } from "@/lib/format";
+import { coinReasonLabel, formatDate, formatDateTime, formatNumber, REASON_LABEL, userLabel } from "@/lib/format";
 import type {
   AdminLedger,
   AdminStockState,
@@ -78,6 +78,7 @@ interface AdminUser {
   id: number;
   pwikitId: number;
   name: string;
+  displayName?: string;
   role: string;
   coins: number;
   createdAt: string;
@@ -124,23 +125,23 @@ function UsersTab() {
   }
 
   function adjust(user: AdminUser) {
-    const raw = window.prompt(`请输入为 ${user.name} 增减的云币数量，正数为增加，负数为扣除。当前余额 ${user.coins}`, "100");
+    const raw = window.prompt(`请输入为 ${userLabel(user)} 增减的云币数量，正数为增加，负数为扣除。当前余额 ${user.coins}`, "100");
     if (!raw) return;
     const delta = Number.parseInt(raw, 10);
     if (!Number.isFinite(delta) || delta === 0) return;
     const memo = window.prompt("请输入备注，将记入对方的收支记录", "") ?? "";
     void act(async () => {
       const res = await api.admin.grantCoins(user.id, delta, delta > 0 ? "admin_grant" : "correction", memo);
-      return `${user.name} 的余额已变为 ${formatNumber(res.balance)}`;
+      return `${userLabel(user)} 的余额已变为 ${formatNumber(res.balance)}`;
     });
   }
 
   function clear(user: AdminUser) {
-    if (!window.confirm(`确定清空 ${user.name} 的 ${formatNumber(user.coins)} 云币吗？`)) return;
+    if (!window.confirm(`确定清空 ${userLabel(user)} 的 ${formatNumber(user.coins)} 云币吗？`)) return;
     const memo = window.prompt("请输入备注，将记入对方的收支记录", "") ?? "";
     void act(async () => {
       await api.admin.clearCoins(user.id, memo);
-      return `${user.name} 的云币已清空`;
+      return `${userLabel(user)} 的云币已清空`;
     });
   }
 
@@ -159,10 +160,10 @@ function UsersTab() {
 
   function toggleAdmin(user: AdminUser) {
     const promote = user.role !== "admin";
-    if (!window.confirm(promote ? `确定将 ${user.name} 设为管理员吗？` : `确定撤销 ${user.name} 的管理员身份吗？`)) return;
+    if (!window.confirm(promote ? `确定将 ${userLabel(user)} 设为管理员吗？` : `确定撤销 ${userLabel(user)} 的管理员身份吗？`)) return;
     void act(async () => {
       await api.admin.setRole(user.id, promote ? "admin" : "user");
-      return promote ? `${user.name} 已设为管理员` : `已撤销 ${user.name} 的管理员身份`;
+      return promote ? `${userLabel(user)} 已设为管理员` : `已撤销 ${userLabel(user)} 的管理员身份`;
     });
   }
 
@@ -207,7 +208,7 @@ function UsersTab() {
                     className="text-[13.5px] font-semibold hover:underline"
                     onClick={() => setOpen(open === u.id ? null : u.id)}
                   >
-                    {u.name}
+                    {userLabel(u)}
                   </button>
                   {u.role === "admin" && <span className="sc-tag">管理员</span>}
                   {u.bannedAt && <span className="sc-tag">已封禁</span>}

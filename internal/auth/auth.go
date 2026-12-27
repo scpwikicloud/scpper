@@ -23,13 +23,21 @@ const UserHeader = "X-Pwikit-User"
 type ctxKey struct{}
 
 type User struct {
-	ID        int64     `json:"id"`
-	PwikitID  int64     `json:"pwikitId"`
-	Name      string    `json:"name"`
-	AvatarURL *string   `json:"avatarUrl"`
-	Role      string    `json:"role"`
-	Coins     int64     `json:"coins"`
-	CreatedAt time.Time `json:"createdAt"`
+	ID          int64     `json:"id"`
+	PwikitID    int64     `json:"pwikitId"`
+	Name        string    `json:"name"`
+	DisplayName string    `json:"displayName"`
+	AvatarURL   *string   `json:"avatarUrl"`
+	Role        string    `json:"role"`
+	Coins       int64     `json:"coins"`
+	CreatedAt   time.Time `json:"createdAt"`
+}
+
+func (u *User) Label() string {
+	if u.DisplayName != "" {
+		return u.DisplayName
+	}
+	return u.Name
 }
 
 func (u *User) IsAdmin() bool { return u != nil && u.Role == "admin" }
@@ -82,16 +90,17 @@ func (s *Service) upsert(ctx context.Context, id *identity) (*User, error) {
 	var u User
 	var banned *time.Time
 	err := s.db.QueryRow(ctx, `
-		INSERT INTO users (pwikit_id, name, role, last_active_at)
-		VALUES ($1, $2, $3, now())
+		INSERT INTO users (pwikit_id, name, display_name, role, last_active_at)
+		VALUES ($1, $2, $4, $3, now())
 		ON CONFLICT (pwikit_id) DO UPDATE SET
 			name = EXCLUDED.name,
+			display_name = EXCLUDED.display_name,
 			role = CASE WHEN EXCLUDED.role = 'admin' THEN 'admin' ELSE users.role END,
 			last_active_at = CASE WHEN users.last_active_at IS NULL OR users.last_active_at < now() - interval '5 minutes'
 			                      THEN now() ELSE users.last_active_at END
-		RETURNING id, pwikit_id, name, avatar_url, role, coins, created_at, banned_at`,
-		id.ID, id.Username, role,
-	).Scan(&u.ID, &u.PwikitID, &u.Name, &u.AvatarURL, &u.Role, &u.Coins, &u.CreatedAt, &banned)
+		RETURNING id, pwikit_id, name, display_name, avatar_url, role, coins, created_at, banned_at`,
+		id.ID, id.Username, role, id.Name,
+	).Scan(&u.ID, &u.PwikitID, &u.Name, &u.DisplayName, &u.AvatarURL, &u.Role, &u.Coins, &u.CreatedAt, &banned)
 	if err != nil {
 		return nil, err
 	}

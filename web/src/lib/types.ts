@@ -164,6 +164,7 @@ export interface WealthRankRow {
   rank: number;
   pwikitId: number;
   name: string;
+  displayName?: string;
   avatarUrl?: string | null;
   coins: number;
 }
@@ -181,6 +182,7 @@ export interface SessionUser {
   id: number;
   pwikitId: number;
   name: string;
+  displayName?: string;
   avatarUrl: string | null;
   role: string;
   coins: number;

@@ -50,7 +50,7 @@ func (s *Server) handleGachaListings(w http.ResponseWriter, r *http.Request) err
 	limitPh := b.add(pg.Size)
 	offsetPh := b.add(pg.Offset)
 	rows, err := s.db.Query(ctx, `
-		SELECT l.id, l.price, l.created_at, u.name,
+		SELECT l.id, l.price, l.created_at, coalesce(nullif(u.display_name, ''), u.name),
 		       p.article_id, p.wiki, p.page, p.page_id, p.title, p.author, p.rating,
 		       p.tags, p.rarity
 		FROM gacha_listings l

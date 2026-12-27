@@ -57,3 +57,7 @@ export const REASON_LABEL: Record<string, string> = {
 export function coinReasonLabel(reason: string): string {
   return REASON_LABEL[reason] ?? reason;
 }
+
+export function userLabel(user: { name: string; displayName?: string }) {
+  return user.displayName || user.name;
+}
